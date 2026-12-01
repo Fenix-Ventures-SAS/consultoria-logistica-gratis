@@ -45,7 +45,7 @@ function describir(e) {
   const v = e.valor;
   switch (e.tipo) {
     case 'pantalla': return 'Entró a <b>' + esc(nombrePaso(e.paso)) + '</b>' + (e.valor ? ' <span style="color:var(--mut)">(' + dur(e.ms_paso) + ' en ' + esc(nombrePaso(e.valor)) + ')</span>' : '');
-    case 'empezar': return 'Tocó <b>Empezar</b>';
+    case 'empezar': return ({x:'Cerró el aviso de entrada con la ✕',fuera:'Cerró el aviso de entrada tocando fuera',boton:'Tocó <b>Empezar</b> en el aviso',pregunta:'Empezó a responder (el aviso se quitó solo)'})[v]||'Tocó <b>Empezar</b>';
     case 'respuesta': return 'Respondió ' + esc(nombrePaso(e.paso)) + ': <b>' + esc(e.paso === 'ventas' ? v : TEXTO.has(e.paso) ? v : opcion(v)) + '</b>';
     case 'desliza': return 'Movió la barra';
     case 'atras': return 'Tocó <b>Atrás</b> en ' + esc(nombrePaso(e.paso));
@@ -106,7 +106,7 @@ function dibujar(d) {
   $('datos').innerHTML =
     '<div class="grid">' +
       '<div class="kpi"><span>Visitas</span><b>' + num(vis) + '</b><small>abrieron la página</small></div>' +
-      '<div class="kpi"><span>Empezaron</span><b>' + num(t.empezaron) + '</b><small>' + pct(t.empezaron, vis) + ' de las visitas</small></div>' +
+      '<div class="kpi"><span>Empezaron</span><b>' + num(t.empezaron) + '</b><small>' + pct(t.empezaron, vis) + ' de las visitas · cerraron el aviso o tocaron la primera pregunta</small></div>' +
       '<div class="kpi"><span>Dejaron datos</span><b>' + num(t.datos) + '</b><small>' + pct(t.datos, vis) + ' de las visitas</small></div>' +
       '<div class="kpi"><span>Calificaron</span><b>' + num(t.calificados) + '</b><small>B1, B2 o B3</small></div>' +
       '<div class="kpi"><span>Agendaron</span><b>' + num(t.agendaron) + '</b><small>' + pct(t.agendaron, t.calificados) + ' de los calificados</small></div>' +

@@ -95,7 +95,7 @@ const ICO={chev:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 
 warn:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v6M12 16.5v.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
 no:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
 play:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 7.3v9.4l7.3-4.7z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>',
-gift:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="8.5" width="17" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 12.5v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7M12 8.5v12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 8.5C10.6 5.2 7 4.6 7 6.6S10 8.5 12 8.5zM12 8.5c1.4-3.3 5-3.9 5-1.9S14 8.5 12 8.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+x:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
 cal:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 9.5h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
 pen:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>'};
 const KIND={ok:['#f1f7f3','#0b6b3a'],warn:['#fbf3e1','#8d6208'],no:['#eef2ef','#5f6e64']};
@@ -174,7 +174,8 @@ const ICON=ic=>{if(ic.startsWith('img2:')){const [a,b]=ic.slice(5).split('|');re
 
 function cardsHTML(s){return '<div class="fcards'+(s.c3?' c3':'')+'">'+s.o.map(o=>'<button class="fc'+(arr(A[s.k]).includes(o[1])?' sel':'')+'"'+(s.m?' aria-pressed="'+arr(A[s.k]).includes(o[1])+'"':'')+' data-k="'+s.k+'" data-v="'+o[1]+'">'+ICON(o[2])+'<span class="lb">'+esc(o[0])+'</span></button>').join('')+'</div>'}
 // El total de preguntas se calcula sin la respuesta que se está eligiendo, así no cambia mientras la persona decide
-function counter(){const sin={...A};SCREENS[cur].forEach(x=>delete sin[x.k]);const ans=optim(sin);const qs=SCREENS.map((sc,i)=>i).filter(i=>scrVis(i,ans)&&isQ(SCREENS[i]));const n=qs.indexOf(cur)+1;return n>0?'<p class="fcount">Pregunta '+n+' de '+qs.length+'</p>':''}
+const preguntas=ans=>SCREENS.map((sc,i)=>i).filter(i=>scrVis(i,ans)&&isQ(SCREENS[i]));
+function counter(){const sin={...A};SCREENS[cur].forEach(x=>delete sin[x.k]);const ans=optim(sin);const qs=preguntas(ans);const n=qs.indexOf(cur)+1;return n>0?'<p class="fcount">Pregunta '+n+' de '+qs.length+'</p>':''}
 // Nombre para mostrar en pantalla (a GHL va tal cual): si viene todo en minúscula o todo en mayúscula,
 // cada palabra queda con mayúscula inicial, salvo de, del, la…
 const PARTICULAS=['de','del','la','las','los','y','e','da','das','do','dos','di','van','von'];
@@ -220,10 +221,8 @@ function searchOther(){const txt=$('othtxt').value.trim();if(!txt){$('otherr').t
   AG.list=near;AG.mode='list';AG.lastTxt='';AG.note=said+' Ese espacio no está libre; estas son las 5 opciones más cercanas.';render()}
 
 function render(){const c=$('card');c.classList.remove('flood');
-  const pv=fin?(['b1','b2','b3'].includes(fin)?'agenda':'fin_'+fin):cur<0?'portada':(SCREENS[cur].find(x=>vis(x))||SCREENS[cur][0]);
+  const pv=fin?(['b1','b2','b3'].includes(fin)?'agenda':'fin_'+fin):aviso?'portada':(SCREENS[cur].find(x=>vis(x))||SCREENS[cur][0]);
   const paso=typeof pv==='string'?pv:pv.g||pv.k;if(fin&&paso!==pasoAct){marcarPaso(paso);ev('resultado',paso,fin)}else marcarPaso(paso);
-  // Portada en verde oscuro; de la primera pregunta en adelante, fondo beige muy claro
-  $('fcard').classList.toggle('osc',cur<0&&!fin);
   if(fin){const o=OUT[fin];
     if(['b1','b2','b3'].includes(fin)){if(!AG)startAgenda(null);
       if(!AG.fallo){pix('Lead_Valido');if(fin!=='b3')pix('Lead_Calificado');pix('Calificado_'+fin.toUpperCase())}
@@ -240,11 +239,9 @@ function render(){const c=$('card');c.classList.remove('flood');
       $('videos').addEventListener('click',()=>ev('videos',null,fin));$('again').addEventListener('click',reset);return}
     c.innerHTML='<div class="result"><div class="badge-ico" style="background:'+k[0]+';color:'+k[1]+'">'+ICO[o.kind]+'</div><p class="fq">'+esc(o.label)+'</p><p class="msg">'+esc(o.msg).replace(/\n/g,'<br>')+'</p><button class="flink" id="again">Volver a empezar</button></div>';
     $('again').addEventListener('click',reset);return}
-  if(cur===-1){c.innerHTML='<div class="cover"><div class="emb"><span class="sol" aria-hidden="true"></span><img src="fenix-emblema.webp" alt="Fénix Ventures"></div><div><p class="fq">Inicia tu Diagnóstico Gratis</p><p class="fh" style="font-size:14.5px;line-height:1.6">Responde unas preguntas rápidas.<br>Empieza y vemos si quedas elegido.</p><button class="fbtn" id="go">Empezar</button><p class="trust">'+ICO.gift+'Obsequio de <img src="dropi-logo.webp" alt="Dropi"></p></div><div class="cend"></div></div>';
-    $('go').addEventListener('click',start);sizeEmb();return}
   const sc=SCREENS[cur];const steps=sc.filter(s=>vis(s));const s=steps[0];
-  const backBtn='<button class="flink" id="bk">← Atrás</button>';
-  const wire=()=>{$('bk').addEventListener('click',back)};
+  const backBtn=hist.length?'<button class="flink" id="bk">← Atrás</button>':'';
+  const wire=()=>{if($('bk'))$('bk').addEventListener('click',back)};
   if(s.type==='contact'){const seg=A.chatbot_b3==='chatbot';const pc=paisBy(C.pais||'CO');
     const opt=iso=>{const p=paisBy(iso);return '<option value="'+iso+'"'+(pc&&iso===pc[3]?' selected':'')+'>'+p[4]+' '+esc(p[2])+' (+'+p[0]+')</option>'};
     c.innerHTML='<p class="fcount">Tus datos</p><p class="fq">'+(seg?'Te dejamos en seguimiento 💚 ¿Cómo te llamas?':'¿Cómo te llamas?')+REQ+'</p><input class="finput" id="fn" aria-required="true" autocomplete="name" placeholder="Ana Gómez" value="'+esc(C.nombre||'')+'"><label class="flabel" for="ph">'+(seg?'¿A qué WhatsApp te escribimos cuando estés vendiendo más?':'¿A qué número te llamamos? Que tenga WhatsApp.')+REQ+'</label><div class="ftel"><div class="fcc'+(pc?'':' vacio')+'" id="ccb"><span class="flag" id="ccf">'+(pc?pc[4]:'🌎')+'</span><span id="ccv">'+(pc?'+'+pc[0]:'País')+'</span>'+ICO.chev+'<select id="cc" aria-label="País del celular"><optgroup label="Los más frecuentes">'+PAIS_ORDEN.map(opt).join('')+'</optgroup><optgroup label="Todos los países">'+MUNDO.filter(m=>!PAIS_ORDEN.includes(m[0])).map(m=>opt(m[0])).join('')+'</optgroup></select></div><input class="finput" id="ph" aria-required="true" inputmode="tel" autocomplete="tel-national" placeholder="'+(pc?pc[6]:'Número de celular')+'" value="'+esc(C.num||'')+'"></div>'+
@@ -325,10 +322,30 @@ function tokenTS(){return new Promise(res=>{let listo=false;
   const usar=t=>{if(listo)return;listo=true;tsTok=null;if(tsId!==null)setTimeout(()=>{try{window.turnstile.reset(tsId)}catch(e){}},0);res(t)};
   if(tsTok)return usar(tsTok);if(tsFallo){tsFallo=false;return usar('')}tsEspera.push(usar);
   setTimeout(()=>{const i=tsEspera.indexOf(usar);if(i>=0)tsEspera.splice(i,1);if(!listo){listo=true;res('')}},8000)})}
-function start(){ev('empezar','portada');clearT();hist=[];AG=null;cur=nextScr(-1,{ventas:1});render();cargarTS();
+// Aviso de entrada (pedido de Daniel, 1-dic-2026): ya no hay portada con botón. La primera pregunta está en pantalla desde que la
+// persona llega y encima va un aviso translúcido que la deja ver. Se quita solo a los 4 s, o antes con la ✕, tocando fuera o con
+// «Empezar». Es quieto a propósito (Daniel: nada de animación ni barra, que cargue rápido): aparece con la página y se quita de una.
+// Mientras está puesto, la visita se mide en «portada»; al quitarse pasa a la primera pregunta.
+const AVISO_MS=4000;
+let aviso=true,tAviso=0,yaEmpezo=false;
+// «empezar» se anota una vez, con la forma en que la persona arrancó: x, fuera o boton (cerró el aviso) o pregunta (el aviso se
+// fue solo y después tocó la primera pregunta). Así «Empezaron» sigue contando a quien hizo algo, no a quien solo esperó.
+function empezo(m){if(yaEmpezo)return;yaEmpezo=true;ev('empezar',null,m)}
+function ponerAviso(){const a=document.createElement('div');a.className='aviso';a.id='aviso';
+  a.innerHTML='<div class="av" role="dialog" aria-label="Diagnóstico gratis"><button class="avx" id="avx" aria-label="Cerrar y empezar">'+ICO.x+'</button><img class="avl" src="fenix-emblema.webp" alt=""><p class="avk">Diagnóstico gratis</p><p class="avt">¿Qué está frenando tu tienda?</p><p class="avd">Descúbrelo en <b>'+preguntas(optim({})).length+'</b> preguntas</p><button class="fbtn avb" id="avgo">Empezar</button></div>';
+  $('fcard').appendChild(a);
+  a.addEventListener('click',e=>{if(e.target===a)cerrarAviso('fuera')});
+  $('avx').addEventListener('click',()=>cerrarAviso('x'));$('avgo').addEventListener('click',()=>cerrarAviso('boton'));
+  addEventListener('keydown',e=>{if(e.key==='Escape')cerrarAviso('x')});
+  // Los 4 s cuentan desde que la página está a la vista (no mientras carga en una pestaña de fondo)
+  const contar=()=>{tAviso=setTimeout(()=>cerrarAviso('auto'),AVISO_MS)};
+  if(document.visibilityState==='visible')contar();else document.addEventListener('visibilitychange',function v(){if(document.visibilityState!=='visible')return;document.removeEventListener('visibilitychange',v);if(aviso)contar()})}
+function cerrarAviso(m){if(!aviso)return;aviso=false;clearTimeout(tAviso);if(m!=='auto')empezo(m);
+  const a=$('aviso');if(a)a.remove();
+  render();cargarTS();
   if(!iconosPrecargados){iconosPrecargados=true;(window.requestIdleCallback||(f=>setTimeout(f,200)))(precargarIconos)}}
 function advance(){hist.push(cur);const n=nextScr(cur);if(n<0){fin=outcome()}else cur=n;render()}
-function back(){ev('atras');clearT();fin=null;AG=null;cur=hist.length?hist.pop():-1;render()}
+function back(){ev('atras');clearT();fin=null;AG=null;if(hist.length)cur=hist.pop();render()}
 // Dígitos exactos del celular, sin indicativo ni 0 inicial. Los 8 países de Fénix los traen en PAISES; estos son los demás mercados.
 // Territorios del Caribe con indicativo +1xxx: 7 dígitos. Países que no estén aquí: revisión general de largo.
 const LARGO={PE:[9],VE:[10],BO:[8],UY:[8],BR:[10,11],CR:[8],SV:[8],HN:[8],NI:[8],DO:[10],CU:[8],PR:[10],US:[10],CA:[10],ES:[9],PT:[9],IT:[9,10],FR:[9],DE:[10,11],GB:[10],HT:[8],BZ:[7],GY:[7],SR:[7]};
@@ -362,13 +379,8 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 window.addEventListener('pagehide',guardarParcial);
 // Envía los datos al servidor (con el permiso anti-robots) y deja registrado si se guardaron
 function guardar(){return (PARCIAL?PARCIAL.envio:Promise.resolve(null)).then(pr=>tokenTS().then(ts=>api('lead',{...ULTIMO,ts,...(pr&&pr.nota?{nota:pr.nota}:{})}))).then(r=>{ev('guardado','contacto',r&&r.ok?'ok':'fallo '+(r&&(r.error||r.status)));return r})}
-function reset(){ev('reinicio');clearT();clearTimeout(tParcial);A={};C={};hist=[];cur=-1;fin=null;AG=null;LEAD=null;TOKEN=null;ULTIMO=null;PARCIAL=null;render()}
+function reset(){ev('reinicio');clearT();clearTimeout(tParcial);A={};C={};hist=[];cur=nextScr(-1,{ventas:1});fin=null;AG=null;LEAD=null;TOKEN=null;ULTIMO=null;PARCIAL=null;render()}
 
-function sizeEmb(){const fw=document.querySelector('.fword'),fc=document.querySelector('.fcard');
-  if(fw&&fc){const w=fw.getBoundingClientRect().width;if(w>0)fc.style.setProperty('--emb',Math.round(w*335/645)+'px')}
-  // El brillo mide 3 veces el logo, pero nunca más que el espacio libre alrededor (así no se corta en celulares chicos)
-  const z=document.querySelector('.cover .emb');if(z&&fc){const e=parseFloat(getComputedStyle(fc).getPropertyValue('--emb'))||86;
-    fc.style.setProperty('--sol',Math.round(Math.min(e*3,z.clientHeight*.94,z.clientWidth*.94))+'px')}}
 // Ninguna pantalla obliga a bajar (pedido de Daniel, 13-nov): si lo que se ve no cabe en la tarjeta, se compacta por niveles
 // (k1: márgenes e íconos; k2: opciones en fila) y, como último recurso, todo se reduce parejo hasta que quepa.
 let tAjuste=0;
@@ -382,5 +394,9 @@ function pedirAjuste(){cancelAnimationFrame(tAjuste);tAjuste=requestAnimationFra
 new MutationObserver(pedirAjuste).observe($('fcard'),{childList:true,subtree:true,characterData:true});
 // Al girar o cambiar el tamaño se vuelve a medir, pero no mientras se escribe (el teclado también cambia el alto)
 addEventListener('resize',()=>{const a=document.activeElement;if(!a||!/INPUT|SELECT|TEXTAREA/.test(a.tagName))pedirAjuste()});
+cur=nextScr(-1,{ventas:1});
 render();
-if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{sizeEmb();pedirAjuste()});
+ponerAviso();
+// Si el aviso se fue solo, «empezar» se anota con el primer toque en la pregunta
+['pointerdown','input'].forEach(t=>$('card').addEventListener(t,e=>{if(!aviso&&e.target.closest&&e.target.closest('button,input,select,a'))empezo('pregunta')},true));
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(pedirAjuste);
