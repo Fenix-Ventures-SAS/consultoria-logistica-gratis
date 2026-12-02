@@ -17,6 +17,14 @@ Formulario de calificación de Fénix Ventures, la vertical logística de Dropi.
       - Los flujos de citas (SETTING 04B, 05, 06 y 08) están en «Contact only», así que a los invitados no les escribe el bot ni les llegan mensajes de GHL.
       - Si GHL rechaza la cita por los invitados, se crea sin ellos y la nota pide agregarlos a mano.
 
+  - `/api/hora-local` (pedido de Daniel, 1-dic-2026): llena «Hora Local Cita» en **cualquier** cita, no solo en las del formulario. Antes, las que agenda Sofía (Dapta) y las que crean los consultores a mano quedaban sin ese campo, y la confirmación de SETTING 05 salía sin fecha.
+    - La llaman dos workflows de GHL con la acción «Webhook» (POST a `https://form.fenixventures.co/api/hora-local`):
+      - «Hora local de la cita», al reservarse una cita;
+      - «Envío Recordatorio 8 am», antes de mandar el recordatorio. Ahí va seguida de 1 minuto de espera.
+    - Del pedido solo toma el id del contacto (`contact_id` o `customData.contactId`) y, si viene, el de la cita (`calendar.appointmentId`). Lee la cita y el WhatsApp en GHL y escribe solo lo que sale de ahí, así que no necesita clave y repetir la llamada no daña nada. Sin cita indicada, usa la próxima cita no cancelada del contacto.
+    - El país sale del prefijo del WhatsApp, con las mismas listas de `app.js` (`DIAL` y `TZ_PAIS`, copiadas en el portero). En +1 se distinguen República Dominicana y Puerto Rico por el código de área. Si el número no trae «+», se usa Colombia. El texto tiene el mismo formato que escribe el formulario: «Miércoles, 2 de Dic a las 10:30 am (Hora de Chile)».
+    - No tiene el chequeo de origen de las demás rutas (GHL no manda `Origin`) y acepta pedidos de hasta 200 KB, porque GHL manda todos los datos del contacto.
+
 - `index.html` (estructura y estilos) y `app.js` (preguntas, lógica y agenda) son todo el código, sin librerías externas.
 - **Píxel de Meta** (pedido de Daniel, 21-nov-2026): solo en form-p-meta, píxel `1916521899372619` (`PIXEL_META` en app.js). Es el código oficial que entregó Daniel, cargado desde app.js porque la seguridad de la página no permite código suelto en el HTML. La política de la página permite `connect.facebook.net` (script) y `www.facebook.com` (envíos). Manda PageView al abrir y la escalera de eventos (21-nov-2026, `pix` en app.js), cada uno una vez por visita y con `eventID` = visita + evento para no duplicarlo si algún día lo manda también el servidor:
     - `Filtro_1` (personalizado): al llegar a «¡Pasaste el primer filtro!».

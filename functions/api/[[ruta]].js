@@ -225,6 +225,68 @@ function horaLocal(ms, tz, pais) {
   const h = +p.hour, h12 = h % 12 || 12;
   return DIA[d.getUTCDay()] + ', ' + (+p.day) + ' de ' + MES[d.getUTCMonth()] + (h12 === 1 ? ' a la ' : ' a las ') + h12 + ':' + p.minute + (h < 12 ? ' am' : ' pm') + ' (Hora de ' + pais + ')';
 }
+/* ---------- hora local de cualquier cita (la llama un workflow de GHL) ---------- */
+// Sofía, los consultores (a mano) y el bot crean citas sin «Hora Local Cita», y la confirmación y el recordatorio la usan.
+// El país sale del prefijo del WhatsApp con las mismas listas del formulario (DIAL y TZ_PAIS de app.js, copiadas aquí).
+const DIAL_SERV = 'AF93 AX358 AL355 DZ213 AS1684 AD376 AO244 AI1264 AG1268 AR54 AM374 AW297 AU61 AT43 AZ994 BS1242 BH973 BD880 BB1246 BY375 BE32 BZ501 BJ229 BM1441 BT975 BO591 BA387 BW267 BR55 IO246 VG1284 BN673 BG359 BF226 BI257 KH855 CM237 CA1 CV238 BQ599 KY1345 CF236 TD235 CL56 CN86 CX61 CC61 CO57 KM269 CG242 CD243 CK682 CR506 CI225 HR385 CU53 CW599 CY357 CZ420 DK45 DJ253 DM1767 DO1 EC593 EG20 SV503 GQ240 ER291 EE372 SZ268 ET251 FK500 FO298 FJ679 FI358 FR33 GF594 PF689 GA241 GM220 GE995 DE49 GH233 GI350 GR30 GL299 GD1473 GP590 GU1671 GT502 GG44 GN224 GW245 GY592 HT509 HN504 HK852 HU36 IS354 IN91 ID62 IR98 IQ964 IE353 IM44 IL972 IT39 JM1876 JP81 JE44 JO962 KZ7 KE254 KI686 XK383 KW965 KG996 LA856 LV371 LB961 LS266 LR231 LY218 LI423 LT370 LU352 MO853 MG261 MW265 MY60 MV960 ML223 MT356 MH692 MQ596 MR222 MU230 YT262 MX52 FM691 MD373 MC377 MN976 ME382 MS1664 MA212 MZ258 MM95 NA264 NR674 NP977 NL31 NC687 NZ64 NI505 NE227 NG234 NU683 NF672 KP850 MK389 MP1670 NO47 OM968 PK92 PW680 PS970 PA507 PG675 PY595 PE51 PH63 PL48 PT351 PR1 QA974 RE262 RO40 RU7 RW250 BL590 SH290 KN1869 LC1758 MF590 PM508 VC1784 WS685 SM378 ST239 SA966 SN221 RS381 SC248 SL232 SG65 SX1721 SK421 SI386 SB677 SO252 ZA27 KR82 SS211 ES34 LK94 SD249 SR597 SJ47 SE46 CH41 SY963 TW886 TJ992 TZ255 TH66 TL670 TG228 TK690 TO676 TT1868 TN216 TR90 TM993 TC1649 TV688 VI1340 UG256 UA380 AE971 GB44 US1 UY598 UZ998 VU678 VA39 VE58 VN84 WF681 EH212 YE967 ZM260 ZW263';
+const ZONA_DE = Object.fromEntries('AF:Asia/Kabul AX:Europe/Mariehamn AL:Europe/Tirane DZ:Africa/Algiers AS:Pacific/Pago_Pago AD:Europe/Andorra AO:Africa/Luanda AI:America/Anguilla AG:America/Antigua AR:America/Argentina/Buenos_Aires AM:Asia/Yerevan AW:America/Aruba AU:Australia/Sydney AT:Europe/Vienna AZ:Asia/Baku BS:America/Nassau BH:Asia/Bahrain BD:Asia/Dhaka BB:America/Barbados BY:Europe/Minsk BE:Europe/Brussels BZ:America/Belize BJ:Africa/Porto-Novo BM:Atlantic/Bermuda BT:Asia/Thimphu BO:America/La_Paz BA:Europe/Sarajevo BW:Africa/Gaborone BR:America/Sao_Paulo IO:Indian/Chagos VG:America/Tortola BN:Asia/Brunei BG:Europe/Sofia BF:Africa/Ouagadougou BI:Africa/Bujumbura KH:Asia/Phnom_Penh CM:Africa/Douala CA:America/Toronto CV:Atlantic/Cape_Verde BQ:America/Kralendijk KY:America/Cayman CF:Africa/Bangui TD:Africa/Ndjamena CL:America/Santiago CN:Asia/Shanghai CX:Indian/Christmas CC:Indian/Cocos CO:America/Bogota KM:Indian/Comoro CG:Africa/Brazzaville CD:Africa/Kinshasa CK:Pacific/Rarotonga CR:America/Costa_Rica CI:Africa/Abidjan HR:Europe/Zagreb CU:America/Havana CW:America/Curacao CY:Asia/Nicosia CZ:Europe/Prague DK:Europe/Copenhagen DJ:Africa/Djibouti DM:America/Dominica DO:America/Santo_Domingo EC:America/Guayaquil EG:Africa/Cairo SV:America/El_Salvador GQ:Africa/Malabo ER:Africa/Asmara EE:Europe/Tallinn SZ:Africa/Mbabane ET:Africa/Addis_Ababa FK:Atlantic/Stanley FO:Atlantic/Faroe FJ:Pacific/Fiji FI:Europe/Helsinki FR:Europe/Paris GF:America/Cayenne PF:Pacific/Tahiti GA:Africa/Libreville GM:Africa/Banjul GE:Asia/Tbilisi DE:Europe/Berlin GH:Africa/Accra GI:Europe/Gibraltar GR:Europe/Athens GL:America/Nuuk GD:America/Grenada GP:America/Guadeloupe GU:Pacific/Guam GT:America/Guatemala GG:Europe/Guernsey GN:Africa/Conakry GW:Africa/Bissau GY:America/Guyana HT:America/Port-au-Prince HN:America/Tegucigalpa HK:Asia/Hong_Kong HU:Europe/Budapest IS:Atlantic/Reykjavik IN:Asia/Kolkata ID:Asia/Jakarta IR:Asia/Tehran IQ:Asia/Baghdad IE:Europe/Dublin IM:Europe/Isle_of_Man IL:Asia/Jerusalem IT:Europe/Rome JM:America/Jamaica JP:Asia/Tokyo JE:Europe/Jersey JO:Asia/Amman KZ:Asia/Almaty KE:Africa/Nairobi KI:Pacific/Tarawa XK:Europe/Belgrade KW:Asia/Kuwait KG:Asia/Bishkek LA:Asia/Vientiane LV:Europe/Riga LB:Asia/Beirut LS:Africa/Maseru LR:Africa/Monrovia LY:Africa/Tripoli LI:Europe/Vaduz LT:Europe/Vilnius LU:Europe/Luxembourg MO:Asia/Macau MG:Indian/Antananarivo MW:Africa/Blantyre MY:Asia/Kuala_Lumpur MV:Indian/Maldives ML:Africa/Bamako MT:Europe/Malta MH:Pacific/Majuro MQ:America/Martinique MR:Africa/Nouakchott MU:Indian/Mauritius YT:Indian/Mayotte MX:America/Mexico_City FM:Pacific/Pohnpei MD:Europe/Chisinau MC:Europe/Monaco MN:Asia/Ulaanbaatar ME:Europe/Podgorica MS:America/Montserrat MA:Africa/Casablanca MZ:Africa/Maputo MM:Asia/Yangon NA:Africa/Windhoek NR:Pacific/Nauru NP:Asia/Kathmandu NL:Europe/Amsterdam NC:Pacific/Noumea NZ:Pacific/Auckland NI:America/Managua NE:Africa/Niamey NG:Africa/Lagos NU:Pacific/Niue NF:Pacific/Norfolk KP:Asia/Pyongyang MK:Europe/Skopje MP:Pacific/Saipan NO:Europe/Oslo OM:Asia/Muscat PK:Asia/Karachi PW:Pacific/Palau PS:Asia/Gaza PA:America/Panama PG:Pacific/Port_Moresby PY:America/Asuncion PE:America/Lima PH:Asia/Manila PL:Europe/Warsaw PT:Europe/Lisbon PR:America/Puerto_Rico QA:Asia/Qatar RE:Indian/Reunion RO:Europe/Bucharest RU:Europe/Moscow RW:Africa/Kigali BL:America/St_Barthelemy SH:Atlantic/St_Helena KN:America/St_Kitts LC:America/St_Lucia MF:America/Marigot PM:America/Miquelon VC:America/St_Vincent WS:Pacific/Apia SM:Europe/San_Marino ST:Africa/Sao_Tome SA:Asia/Riyadh SN:Africa/Dakar RS:Europe/Belgrade SC:Indian/Mahe SL:Africa/Freetown SG:Asia/Singapore SX:America/Lower_Princes SK:Europe/Bratislava SI:Europe/Ljubljana SB:Pacific/Guadalcanal SO:Africa/Mogadishu ZA:Africa/Johannesburg KR:Asia/Seoul SS:Africa/Juba ES:Europe/Madrid LK:Asia/Colombo SD:Africa/Khartoum SR:America/Paramaribo SJ:Arctic/Longyearbyen SE:Europe/Stockholm CH:Europe/Zurich SY:Asia/Damascus TW:Asia/Taipei TJ:Asia/Dushanbe TZ:Africa/Dar_es_Salaam TH:Asia/Bangkok TL:Asia/Dili TG:Africa/Lome TK:Pacific/Fakaofo TO:Pacific/Tongatapu TT:America/Port_of_Spain TN:Africa/Tunis TR:Europe/Istanbul TM:Asia/Ashgabat TC:America/Grand_Turk TV:Pacific/Funafuti VI:America/St_Thomas UG:Africa/Kampala UA:Europe/Kiev AE:Asia/Dubai GB:Europe/London US:America/New_York UY:America/Montevideo UZ:Asia/Tashkent VU:Pacific/Efate VA:Europe/Vatican VE:America/Caracas VN:Asia/Ho_Chi_Minh WF:Pacific/Wallis EH:Africa/El_Aaiun YE:Asia/Aden ZM:Africa/Lusaka ZW:Africa/Harare'.split(' ').map(x => x.split(':')));
+// Prefijos que comparten varios países: el principal, salvo República Dominicana y Puerto Rico (+1 con su código de área)
+const PRINCIPAL = { 1: 'US', 7: 'RU', 39: 'IT', 44: 'GB', 47: 'NO', 61: 'AU', 212: 'MA', 262: 'RE', 358: 'FI', 590: 'GP', 599: 'CW' };
+const AREA_1 = { 787: 'PR', 809: 'DO', 829: 'DO', 849: 'DO', 939: 'PR' };
+const ISO_DE = {};
+DIAL_SERV.split(' ').forEach(x => { const iso = x.slice(0, 2), cod = x.slice(2); if (!ISO_DE[cod] || PRINCIPAL[cod] === iso) ISO_DE[cod] = iso; });
+// Los nombres como los escribe el formulario (Intl en español); los de la región van fijos por si Intl no está
+const NOMBRES = { AR: 'Argentina', BO: 'Bolivia', BR: 'Brasil', CL: 'Chile', CO: 'Colombia', CR: 'Costa Rica', DO: 'República Dominicana', EC: 'Ecuador', ES: 'España', GT: 'Guatemala', HN: 'Honduras', MX: 'México', NI: 'Nicaragua', PA: 'Panamá', PE: 'Perú', PR: 'Puerto Rico', PY: 'Paraguay', SV: 'El Salvador', US: 'Estados Unidos', UY: 'Uruguay', VE: 'Venezuela' };
+function paisDeTelefono(tel) {
+  const t = String(tel || '').trim();
+  // Sin el + no se sabe dónde termina el indicativo: se toma Colombia, como en el resto del formulario
+  if (!t.startsWith('+')) return { pais: 'Colombia', tz: 'America/Bogota' };
+  const d = t.replace(/\D/g, '');
+  let iso = d.startsWith('1') ? AREA_1[d.slice(1, 4)] : null;
+  for (let n = 4; !iso && n >= 1; n--) iso = ISO_DE[d.slice(0, n)];
+  if (!iso) return { pais: 'Colombia', tz: 'America/Bogota' };
+  let pais = NOMBRES[iso];
+  if (!pais) { try { pais = new Intl.DisplayNames(['es'], { type: 'region' }).of(iso); } catch { pais = iso; } }
+  return { pais, tz: ZONA_DE[iso] || 'America/Bogota' };
+}
+const idGhl = v => typeof v === 'string' && /^[A-Za-z0-9]{8,40}$/.test(v) ? v : '';
+const citaViva = e => e && !/cancel|invalid|noshow/i.test(String(e.appointmentStatus || e.appoinmentStatus || ''));
+// Recibe el contacto y, si viene, la cita. No confía en nada más del pedido: lee la cita y el WhatsApp en GHL
+// y escribe solo lo que sale de ahí, así que repetir la llamada nunca deja un dato equivocado.
+async function horaLocalDeCita(env, cuerpo) {
+  // GHL manda contact_id arriba, la cita en calendar y lo que se agregue a mano en customData
+  const obj = v => v && typeof v === 'object' ? v : {};
+  const cal = obj(cuerpo.calendar), extra = obj(cuerpo.customData);
+  const contactoId = idGhl(cuerpo.contactId) || idGhl(cuerpo.contact_id) || idGhl(obj(cuerpo.contact).id) || idGhl(extra.contactId);
+  const citaId = idGhl(cuerpo.citaId) || idGhl(cuerpo.appointmentId) || idGhl(cal.appointmentId) || idGhl(extra.citaId);
+  if (!contactoId && !citaId) return falla(400, 'datos');
+  let cita = null;
+  if (citaId) {
+    const r = await ghl(env, '/calendars/events/appointments/' + citaId, { version: '2021-04-15' });
+    const e = r.ok ? (r.data.appointment || r.data.event || null) : null;
+    if (e && e.locationId === LOC && (!contactoId || e.contactId === contactoId) && citaViva(e)) cita = e;
+  }
+  // Sin cita indicada (o si no sirve): la próxima del contacto que no esté cancelada
+  if (!cita && contactoId) {
+    const r = await ghl(env, '/contacts/' + contactoId + '/appointments');
+    const proximas = ((r.ok && r.data.events) || []).filter(e => citaViva(e) && leerHoraGhl(e.startTime) > Date.now() - 2 * 3600e3)
+      .sort((a, b) => leerHoraGhl(a.startTime) - leerHoraGhl(b.startTime));
+    cita = proximas[0] || null;
+  }
+  if (!cita) return json({ ok: true, cita: false });
+  const quien = idGhl(cita.contactId) || contactoId;
+  const [c, I] = await Promise.all([ghl(env, '/contacts/' + quien), ids(env).catch(() => null)]);
+  if (!c.ok || !I || !I.horaLocal) return falla(502, 'ghl');
+  const contacto = c.data.contact || {};
+  const { pais, tz } = paisDeTelefono(contacto.phone);
+  const texto = horaLocal(leerHoraGhl(cita.startTime), tz, pais);
+  const actual = (contacto.customFields || []).find(x => x.id === I.horaLocal);
+  if (actual && actual.value === texto) return json({ ok: true });
+  const w = await ghl(env, '/contacts/' + quien, { method: 'PUT', body: { customFields: [{ id: I.horaLocal, field_value: texto }] } });
+  if (!w.ok) { console.log('hora local no guardada', w.status); return falla(502, 'ghl'); }
+  return json({ ok: true });
+}
+
 function notaRespuestas(r, c, etiqueta, origen, tier, parcial, verificado = true) {
   const lista = (k, v) => [].concat(v).map(x => OPC[k][x]).join(', ');
   const fuente = FUENTES[etiqueta] || 'Pruebas';
@@ -545,6 +607,17 @@ export async function onRequest(ctx) {
   const enFondo = p => { const q = Promise.resolve(p).catch(e => console.log('en fondo', e && e.message)); if (ctx.waitUntil) ctx.waitUntil(q); return q; };
   const ruta = (params.ruta || []).join('/');
   if (request.method !== 'POST') return falla(405, 'metodo');
+  // Hora local de una cita: la llama un workflow de GHL, que no manda Origin y sí manda sus datos completos (más de 6 KB)
+  if (ruta === 'hora-local') {
+    if (!env.GHL2_TOKEN) return falla(503, 'config');
+    if (demasiados(request.headers.get('CF-Connecting-IP') || '?', 'h', 600, 10 * 60e3)) return falla(429, 'espera');
+    const t = await request.text();
+    if (t.length > 200000) return falla(413, 'tamano');
+    let b;
+    try { b = JSON.parse(t); } catch { return falla(400, 'json'); }
+    if (!b || typeof b !== 'object' || Array.isArray(b)) return falla(400, 'datos');
+    try { return await horaLocalDeCita(env, b); } catch (e) { console.log('error hora local', e && e.message); return falla(500, 'interno'); }
+  }
   // Solo se aceptan llamadas desde la misma página
   const origin = request.headers.get('Origin');
   const host = new URL(request.url).host;
